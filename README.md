@@ -1,16 +1,26 @@
 # signalr_flutter
 
-A new Flutter project.
+SignalR 통신 테스트를 위한 Flutter 프로젝트입니다.
 
-## Getting Started
+## 프로젝트 구조
 
-This project is a starting point for a Flutter application.
+- **루트 폴더**: Flutter 클라이언트 프로젝트입니다.
+- **`server_example`**: Dart로 작성된 SignalR 테스트용 서버입니다.
 
-A few resources to get you started if this is your first Flutter project:
+## 시작하기
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+### 1. 서버 실행
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+먼저 `server_example` 디렉토리로 이동하여 서버를 실행합니다.
+
+```bash
+cd server_example
+dart run bin/server_example.dart
+```
+
+### 2. 클라이언트(Flutter 앱) 실행
+
+루트 디렉토리에서 Flutter 앱을 실행합니다. 이 프로젝트는 Flutter 3.32.8 버전에서 테스트되었습니다.
+
+```bash
+flutter run
