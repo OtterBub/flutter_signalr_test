@@ -38,27 +38,42 @@ final socketHandler = webSocketHandler((WebSocketChannel webSocket) {
   webSocket.stream.listen(
     (message) {
       try {
-        // Parse incoming message
-        final data = jsonDecode(message);
+        // Normalize incoming data to String
+        final text = message is String ? message : utf8.decode(message as List<int>);
 
-        // Check if it's a SendMessage request
-        if (data['type'] == 1 && data['target'] == 'SendMessage') {
-          final arguments = data['arguments'] as List;
-          if (arguments.length >= 2) {
-            final username = arguments[0];
-            final messageText = arguments[1];
+        // SignalR frames messages using Record Separator (ASCII RS) '\u001e'
+        // Split incoming data into frames and process each non-empty frame
+        final frames = text.split('\u001e');
+        for (final frame in frames) {
+          if (frame.trim().isEmpty) continue;
 
-            // Create response message with ReceiveMessage target
-            final responseMessage = {
-              'type': 1,
-              'target': 'ReceiveMessage',
-              'arguments': [username, messageText]
-            };
+          final data = jsonDecode(frame);
 
-            // Broadcast to all connected clients
-            _broadcastMessage(jsonEncode(responseMessage));
+          // Handle initial SignalR handshake (e.g. {"protocol":"json","version":1})
+          if (data is Map && data.containsKey('protocol')) {
+            // Respond with an empty handshake response terminated with RS
+            webSocket.sink.add(jsonEncode({}) + '\u001e');
+            continue;
+          }
 
-            print('Broadcasting message from $username: $messageText');
+          // Check if it's a SendMessage request
+          if (data['type'] == 1 && data['target'] == 'SendMessage') {
+            final arguments = data['arguments'] as List;
+            if (arguments.length >= 2) {
+              final username = arguments[0];
+              final messageText = arguments[1];
+
+              // Create response message with ReceiveMessage target
+              final responseMessage = {
+                'type': 1,
+                'target': 'ReceiveMessage',
+                'arguments': [username, messageText]
+              };
+
+              // Broadcast to all connected clients (SignalR frames end with RS)
+              _broadcastMessage(jsonEncode(responseMessage));
+              print('Broadcasting message from $username: $messageText');
+            }
           }
         }
       } catch (e) {
@@ -113,7 +128,8 @@ void _broadcastMessage(String message) {
   
   for (final connection in connectionsCopy) {
     try {
-      connection.sink.add(message);
+      // SignalR expects messages to be terminated with the record separator
+      connection.sink.add(message + '\u001e');
     } catch (e) {
       print('Error sending message to client: $e');
       _removeConnection(connection);
